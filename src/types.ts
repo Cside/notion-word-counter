@@ -1,4 +1,4 @@
-export type CountBy = "words" | "characters";
+export type CountBy = 'words' | 'characters';
 
 export type Settings = {
   countBy: CountBy;

@@ -1,16 +1,14 @@
-import { DEFAULT_SETTINGS } from "@/src/constants";
-import { Settings } from "@/src/types";
-import React, { FormEvent, useEffect, useState } from "react";
+import { DEFAULT_SETTINGS } from '@/src/constants';
+import { Settings } from '@/src/types';
+import React, { FormEvent, useEffect, useState } from 'react';
 
 function App() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  const [status, setStatus] = useState<string>("");
+  const [status, setStatus] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  const isOnInstalled = new URLSearchParams(window.location.search).has(
-    "on_installed"
-  );
-  const title = chrome.i18n.getMessage("extensionName");
+  const isOnInstalled = new URLSearchParams(window.location.search).has('on_installed');
+  const title = chrome.i18n.getMessage('extensionName');
 
   // コンポーネントのマウント時に設定を読み込む (async/await形式に修正)
   useEffect(() => {
@@ -20,7 +18,7 @@ function App() {
         const items = await chrome.storage.local.get(DEFAULT_SETTINGS);
         setSettings(items as Settings);
       } catch (error) {
-        console.error("Failed to restore settings:", error);
+        console.error('Failed to restore settings:', error);
       } finally {
         setIsLoading(false); // 読み込み完了
       }
@@ -35,7 +33,7 @@ function App() {
     const { name, value, type, checked } = e.target;
     setSettings((prev) => ({
       ...prev,
-      [name]: type === "checkbox" ? checked : value,
+      [name]: type === 'checkbox' ? checked : value,
     }));
   };
 
@@ -44,11 +42,11 @@ function App() {
     e.preventDefault();
     try {
       await chrome.storage.local.set(settings);
-      setStatus("Saved! Please close this window and reload Notion.");
-      setTimeout(() => setStatus(""), 4_000);
+      setStatus('Saved! Please close this window and reload Notion.');
+      setTimeout(() => setStatus(''), 4_000);
     } catch (error) {
-      console.error("Failed to save settings:", error);
-      setStatus("Error!");
+      console.error('Failed to save settings:', error);
+      setStatus('Error!');
     }
   };
 
@@ -58,9 +56,7 @@ function App() {
 
   return (
     <div className="w-80 p-6 bg-gray-50 text-gray-800 font-sans">
-      <h1 className="text-2xl font-bold text-center text-gray-900 mb-6">
-        {title}
-      </h1>
+      <h1 className="text-2xl font-bold text-center text-gray-900 mb-6">{title}</h1>
 
       <form onSubmit={handleSave} noValidate className="space-y-5">
         {/* Enabled Section */}
@@ -75,10 +71,7 @@ function App() {
                 onChange={handleChange}
                 className="h-4 w-4 rounded accent-green-600"
               />
-              <label
-                htmlFor="enabled"
-                className="ml-2 block text-sm font-bold text-gray-900"
-              >
+              <label htmlFor="enabled" className="ml-2 block text-sm font-bold text-gray-900">
                 Enabled this extension
               </label>
             </div>
@@ -87,9 +80,7 @@ function App() {
 
         {/* Count by Section */}
         <div>
-          <label className="block text-base font-bold mb-2 text-gray-700">
-            Count by:
-          </label>
+          <label className="block text-base font-bold mb-2 text-gray-700">Count by:</label>
           <div className="space-y-2">
             <div className="flex items-center">
               <input
@@ -97,14 +88,11 @@ function App() {
                 id="words"
                 name="countBy"
                 value="words"
-                checked={settings.countBy === "words"}
+                checked={settings.countBy === 'words'}
                 onChange={handleChange}
                 className="h-4 w-4 accent-green-600"
               />
-              <label
-                htmlFor="words"
-                className="ml-2 block text-sm text-gray-900"
-              >
+              <label htmlFor="words" className="ml-2 block text-sm text-gray-900">
                 words
               </label>
             </div>
@@ -114,14 +102,11 @@ function App() {
                 id="characters"
                 name="countBy"
                 value="characters"
-                checked={settings.countBy === "characters"}
+                checked={settings.countBy === 'characters'}
                 onChange={handleChange}
                 className="h-4 w-4 accent-green-600"
               />
-              <label
-                htmlFor="characters"
-                className="ml-2 block text-sm text-gray-900"
-              >
+              <label htmlFor="characters" className="ml-2 block text-sm text-gray-900">
                 characters
               </label>
             </div>
@@ -130,11 +115,9 @@ function App() {
 
         {/* Include Section */}
         <div>
-          <label className="block text-base font-bold mb-2 text-gray-700">
-            Include:
-          </label>
+          <label className="block text-base font-bold mb-2 text-gray-700">Include:</label>
           <div className="space-y-2">
-            {settings.countBy === "characters" && (
+            {settings.countBy === 'characters' && (
               <div className="flex items-center">
                 <input
                   type="checkbox"
@@ -144,10 +127,7 @@ function App() {
                   onChange={handleChange}
                   className="h-4 w-4 rounded accent-green-600"
                 />
-                <label
-                  htmlFor="includesSpaces"
-                  className="ml-2 block text-sm text-gray-900"
-                >
+                <label htmlFor="includesSpaces" className="ml-2 block text-sm text-gray-900">
                   spaces
                 </label>
               </div>
@@ -161,10 +141,7 @@ function App() {
                 onChange={handleChange}
                 className="h-4 w-4 rounded accent-green-600"
               />
-              <label
-                htmlFor="includesCodeBlocks"
-                className="ml-2 block text-sm text-gray-900"
-              >
+              <label htmlFor="includesCodeBlocks" className="ml-2 block text-sm text-gray-900">
                 code blocks
               </label>
             </div>
@@ -186,14 +163,10 @@ function App() {
       </form>
       <hr className="border-gray-300 mb-4" />
       <div className="text-center pt-3">
-        <a
-          href="https://ko-fi.com/P5P6OT5NE"
-          className="inline-block"
-          target="_blank"
-        >
+        <a href="https://ko-fi.com/P5P6OT5NE" className="inline-block" target="_blank">
           <img
             height="36"
-            style={{ border: "0px", height: "36px" }}
+            style={{ border: '0px', height: '36px' }}
             src="https://storage.ko-fi.com/cdn/kofi5.png?v=6"
             alt="Buy Me a Coffee at ko-fi.com"
           />
