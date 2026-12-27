@@ -12,9 +12,9 @@ type Pointer = { table: "block"; id: string; spaceId?: string };
 
 export const pageIdFromUrl = (url: string): string | null => {
   const path = new URL(url).pathname;
-  const match = path.match(/(?:^|[-/])([0-9a-f]{32})(?:$|\/)/i);
+  const match = path.match(/(?:^|[-/])([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})(?:$|\/)/i);
   if (!match) return null;
-  return match[1].replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5").toLowerCase();
+  return match[1].replaceAll("-", "").replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5").toLowerCase();
 };
 
 const unwrap = (row: unknown): NotionBlock | null => {
