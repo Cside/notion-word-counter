@@ -121,7 +121,7 @@ const logRequest = (
   log(
     '%c%s',
     `color: ${ok ? 'cyan' : 'red'}`,
-    `${elapsed}ms\t${status ?? '—'}\t${method} ${url.href}`,
+    `${elapsed}ms\t${status ?? '—'}\t${method} ${url.href}\t(by notion-word-counter)`,
   );
 };
 
