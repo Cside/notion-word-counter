@@ -111,52 +111,56 @@ const start = async () => {
     if (changed) render();
   }, 150);
 
-  const loadPage = async () => {
-    const nextId = pageIdFromUrl(location.href);
-    if (nextId === pageId) return;
-    pageId = nextId;
-    const current = ++generation;
-    controller?.abort();
-    observer?.disconnect();
-    values = new Map();
-    domBaseline = new Map();
-    if (!nextId) {
-      counter.textContent = '';
-      return;
-    }
-    const abort = new AbortController();
-    controller = abort;
-    const animation = showLoading(counter);
-    try {
-      const blocks = await fetchPageBlocks(nextId, abort.signal);
-      if (current !== generation) return;
-      values = new Map(
-        [...blocks.values()].flatMap((block) => {
-          const text = blockText(block);
-          return text === null || block.alive === false
-            ? []
-            : [[block.id, { type: block.type, text }] as const];
-        }),
-      );
-      render();
-      applyDomChanges();
-      const scroller = document.querySelector('.notion-frame .notion-scroller');
-      if (scroller) {
-        observer = new MutationObserver(() => applyDomChanges());
-        observer.observe(scroller, {
-          childList: true,
-          characterData: true,
-          subtree: true,
-        });
+  const loadPage = throttle(
+    async () => {
+      const nextId = pageIdFromUrl(location.href);
+      if (nextId === pageId) return;
+      pageId = nextId;
+      const current = ++generation;
+      controller?.abort();
+      observer?.disconnect();
+      values = new Map();
+      domBaseline = new Map();
+      if (!nextId) {
+        counter.textContent = '';
+        return;
       }
-    } catch (error) {
-      if (current !== generation || abort.signal.aborted) return;
-      console.error('Notion character counter:', error);
-      counter.textContent = '—';
-    } finally {
-      animation?.cancel();
-    }
-  };
+      const abort = new AbortController();
+      controller = abort;
+      const animation = showLoading(counter);
+      try {
+        const blocks = await fetchPageBlocks(nextId, abort.signal);
+        if (current !== generation) return;
+        values = new Map(
+          [...blocks.values()].flatMap((block) => {
+            const text = blockText(block);
+            return text === null || block.alive === false
+              ? []
+              : [[block.id, { type: block.type, text }] as const];
+          }),
+        );
+        render();
+        applyDomChanges();
+        const scroller = document.querySelector('.notion-frame .notion-scroller');
+        if (scroller) {
+          observer = new MutationObserver(() => applyDomChanges());
+          observer.observe(scroller, {
+            childList: true,
+            characterData: true,
+            subtree: true,
+          });
+        }
+      } catch (error) {
+        if (current !== generation || abort.signal.aborted) return;
+        console.error('Notion character counter:', error);
+        counter.textContent = '—';
+      } finally {
+        animation?.cancel();
+      }
+    },
+    300,
+    { edges: ['leading', 'trailing'] },
+  );
 
   const attach = () => {
     const container = document.querySelector('.notion-topbar-action-buttons > :last-child');
