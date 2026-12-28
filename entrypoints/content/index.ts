@@ -6,6 +6,28 @@ import { countCharacters, countWords } from './utils';
 
 const BLOCK_SELECTOR = '[data-block-id]';
 
+const showLoading = (counter: HTMLElement) => {
+  const spinner = document.createElement('span');
+  spinner.setAttribute('role', 'status');
+  spinner.setAttribute('aria-label', LANG === 'ja' ? '文字数を読み込み中' : 'Loading count');
+  Object.assign(spinner.style, {
+    display: 'inline-block',
+    width: '1em',
+    height: '1em',
+    boxSizing: 'border-box',
+    verticalAlign: 'middle',
+    border: '2px solid currentColor',
+    borderRightColor: 'transparent',
+    borderRadius: '50%',
+  });
+  counter.replaceChildren(spinner);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  return spinner.animate([{ transform: 'rotate(360deg)' }], {
+    duration: 800,
+    iterations: Infinity,
+  });
+};
+
 export default defineContentScript({
   matches: ['*://www.notion.so/*', '*://app.notion.com/*'],
   main() {
@@ -104,7 +126,7 @@ const start = async () => {
     }
     const abort = new AbortController();
     controller = abort;
-    counter.textContent = '…';
+    const animation = showLoading(counter);
     try {
       const blocks = await fetchPageBlocks(nextId, abort.signal);
       if (current !== generation) return;
@@ -131,6 +153,8 @@ const start = async () => {
       if (current !== generation || abort.signal.aborted) return;
       console.error('Notion character counter:', error);
       counter.textContent = '—';
+    } finally {
+      animation?.cancel();
     }
   };
 
