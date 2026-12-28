@@ -1,3 +1,6 @@
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { attach } from 'retry-axios';
+
 export type NotionBlock = {
   id: string;
   type: string;
@@ -40,17 +43,11 @@ export const fetchPageBlocks = async (
     const next = new Map<string, Pointer>();
     for (let offset = 0; offset < frontier.length; offset += 100) {
       const batch = frontier.slice(offset, offset + 100);
-      const response = await fetch('/api/v3/syncRecordValues', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          requests: batch.map((pointer) => ({ pointer, version: -1 })),
-        }),
-        signal,
-      });
-      if (!response.ok) throw new Error(`syncRecordValues HTTP ${response.status}`);
-      const data = await response.json();
+      const { data } = await http.post(
+        new URL('/api/v3/syncRecordValues', location.origin).href,
+        { requests: batch.map((pointer) => ({ pointer, version: -1 })) },
+        { signal },
+      );
       const rows = data?.recordMap?.block;
       for (const pointer of batch) {
         const block = unwrap(rows?.[pointer.id]);
@@ -99,3 +96,56 @@ export const blockText = (block: NotionBlock): string | null => {
   if (!Array.isArray(title)) return null;
   return title.map((part) => (Array.isArray(part) ? String(part[0] ?? '') : '')).join('');
 };
+const http = axios.create({
+  adapter: 'fetch',
+  env: { fetch: (input, init) => globalThis.fetch(input, init) },
+});
+const startedAt = new WeakMap<InternalAxiosRequestConfig, number>();
+
+http.interceptors.request.use((config) => {
+  startedAt.set(config, performance.now());
+  return config;
+});
+
+const logRequest = (
+  config: InternalAxiosRequestConfig,
+  status: number | undefined,
+  ok: boolean,
+) => {
+  const start = startedAt.get(config);
+  if (start === undefined) return;
+  const elapsed = (performance.now() - start).toFixed(2);
+  const url = new URL(http.getUri(config), location.origin);
+  const method = config.method?.toUpperCase();
+  const log = ok ? console.log : console.error;
+  log(
+    '%c%s',
+    `color: ${ok ? 'cyan' : 'red'}`,
+    `${elapsed}ms\t${status ?? '—'}\t${method} ${url.href}`,
+  );
+};
+
+// Log each attempt before retry-axios handles the response.
+http.interceptors.response.use(
+  (response) => {
+    logRequest(response.config, response.status, true);
+    return response;
+  },
+  (error: AxiosError) => {
+    if (error.config && !axios.isCancel(error))
+      logRequest(error.config, error.response?.status, false);
+    return Promise.reject(error);
+  },
+);
+
+http.defaults.raxConfig = {
+  retry: 3,
+  // This POST only reads records, so it can be retried safely.
+  shouldRetry: (error) =>
+    !axios.isCancel(error) &&
+    !error.config?.signal?.aborted &&
+    (error.code === 'ERR_NETWORK' ||
+      error.response?.status === 429 ||
+      (error.response?.status ?? 0) >= 500),
+};
+attach(http);

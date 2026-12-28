@@ -45,11 +45,17 @@ describe('blockText()', () => {
 });
 
 describe('fetchPageBlocks()', () => {
-  afterEach(() => vi.restoreAllMocks());
+  beforeEach(() => {
+    vi.stubGlobal('location', new URL('https://www.notion.so/'));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   test('follows page content and unwraps nested response values', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, options) => {
-      const { requests } = JSON.parse(String(options?.body));
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (request) => {
+      const { requests } = await (request as Request).json();
       const rows = Object.fromEntries(
         requests.map(({ pointer }: { pointer: { id: string } }) => [
           pointer.id,
@@ -67,10 +73,7 @@ describe('fetchPageBlocks()', () => {
           },
         ]),
       );
-      return {
-        ok: true,
-        json: async () => ({ recordMap: { block: rows } }),
-      } as Response;
+      return Response.json({ recordMap: { block: rows } });
     });
     const blocks = await fetchPageBlocks(page, new AbortController().signal);
     expect(blocks.size).toBe(2);
@@ -79,17 +82,20 @@ describe('fetchPageBlocks()', () => {
   });
 
   test.each([
-    { input: { ok: false, status: 403, rows: {} }, expected: /HTTP 403/ },
     {
-      input: { ok: true, status: 200, rows: {} },
+      description: 'rejects a forbidden response',
+      input: { status: 403, rows: {} },
+      expected: /403/,
+    },
+    {
+      description: 'rejects a missing root block',
+      input: { status: 200, rows: {} },
       expected: /Could not read block/,
     },
-  ])(async ({ input, expected }) => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
-      ok: input.ok,
-      status: input.status,
-      json: async () => ({ recordMap: { block: input.rows } }),
-    } as Response);
+  ])('$description', async ({ input, expected }) => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({ recordMap: { block: input.rows } }, { status: input.status }),
+    );
     await expect(fetchPageBlocks(page, new AbortController().signal)).rejects.toThrow(expected);
   });
 });
